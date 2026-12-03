@@ -11,7 +11,7 @@
 import Foundation
 import NIOCore
 import NIOPosix
-@preconcurrency import NIOSSH
+import NIOSSH
 
 final class TeletekstSSHClient: @unchecked Sendable {
     private let group = MultiThreadedEventLoopGroup(numberOfThreads: 1)
@@ -33,13 +33,14 @@ final class TeletekstSSHClient: @unchecked Sendable {
                     userAuthDelegate: authDelegate,
                     serverAuthDelegate: hostKeyDelegate
                 )
-                return channel.pipeline.addHandlers([
-                    NIOSSHHandler(
+                return channel.eventLoop.makeCompletedFuture {
+                    let handler = NIOSSHHandler(
                         role: .client(config),
                         allocator: channel.allocator,
                         inboundChildChannelInitializer: nil
                     )
-                ])
+                    try channel.pipeline.syncOperations.addHandler(handler)
+                }
             }
 
         let channel = try await bootstrap.connect(host: host, port: port).get()
@@ -52,16 +53,18 @@ final class TeletekstSSHClient: @unchecked Sendable {
             onClose: { onCloseCapture?() }
         )
 
-        // createChannel MUST run on the event loop — use flatMap so it stays on the EL thread
-        let session = try await channel.pipeline.handler(type: NIOSSHHandler.self)
-            .flatMap { (handler: NIOSSHHandler) -> EventLoopFuture<Channel> in
+        let session = try await channel.eventLoop.flatSubmit {
+            do {
+                let handler = try channel.pipeline.syncOperations.handler(type: NIOSSHHandler.self)
                 let promise = channel.eventLoop.makePromise(of: Channel.self)
                 handler.createChannel(promise, channelType: .session) { childChannel, _ in
-                    childChannel.pipeline.addHandlers([sessionHandler])
+                    childChannel.pipeline.addHandler(sessionHandler)
                 }
                 return promise.futureResult
+            } catch {
+                return channel.eventLoop.makeFailedFuture(error)
             }
-            .get()
+        }.get()
 
         sessionChannel = session
     }

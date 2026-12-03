@@ -12,15 +12,7 @@ struct ContentView: View {
         ZStack {
             Color.black.ignoresSafeArea()
 
-            // ── Teletext grid (4:3 centred in 16:9) ────────────────────
-            GeometryReader { geo in
-                let w = min(geo.size.width, geo.size.height * 4.0 / 3.0)
-                let h = w * 3.0 / 4.0
-                TeletekstGridView(grid: viewModel.parser.grid)
-                    .frame(width: w, height: h)
-                    .position(x: geo.size.width / 2, y: geo.size.height / 2)
-            }
-            .ignoresSafeArea()
+            TeletekstGridView(grid: viewModel.parser.grid)
 
             // ── Invisible remote-capture overlay ────────────────────────
             TVRemoteInputView(

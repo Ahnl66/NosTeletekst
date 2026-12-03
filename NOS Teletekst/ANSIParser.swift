@@ -257,18 +257,8 @@ class ANSIParser: ObservableObject {
 
     // MARK: - Colors
 
-    private static let standardColors: [(Double, Double, Double)] = [
+    private static let teletekstColors: [(Double, Double, Double)] = [
         (0, 0, 0),           // black
-        (0.8, 0, 0),         // red
-        (0, 0.8, 0),         // green
-        (0.8, 0.8, 0),       // yellow
-        (0, 0, 0.8),         // blue
-        (0.8, 0, 0.8),       // magenta
-        (0, 0.8, 0.8),       // cyan
-        (0.8, 0.8, 0.8)      // white
-    ]
-    private static let brightColors: [(Double, Double, Double)] = [
-        (0.4, 0.4, 0.4),     // bright black
         (1, 0, 0),           // bright red
         (0, 1, 0),           // bright green
         (1, 1, 0),           // bright yellow
@@ -280,7 +270,8 @@ class ANSIParser: ObservableObject {
 
     private func ansiColor(_ index: Int, bright: Bool) -> Color {
         guard index >= 0 && index < 8 else { return .white }
-        let c = bright ? Self.brightColors[index] : Self.standardColors[index]
+        if index == 0 && bright { return Color(white: 0.4) }
+        let c = Self.teletekstColors[index]
         return Color(red: c.0, green: c.1, blue: c.2)
     }
 

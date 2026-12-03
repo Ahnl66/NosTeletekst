@@ -19,7 +19,6 @@ class TeletekstViewModel: ObservableObject {
 
     private var activeClient: TeletekstSSHClient?
     private var reconnectTask: Task<Void, Never>?
-    private var sentFontChange = false
 
     enum ConnectionState: Equatable {
         case disconnected, connecting, connected
@@ -49,18 +48,12 @@ class TeletekstViewModel: ObservableObject {
         // Create a fresh client each time so the NIO event loop group is new
         let client = TeletekstSSHClient()
         activeClient = client
-        sentFontChange = false
 
         client.onData = { [weak self] data in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.rawBytesReceived += data.count
                 self.parser.feed(data)
-                // Send 'f' once after the first page data arrives to switch font
-                if !self.sentFontChange && self.rawBytesReceived > 500 {
-                    self.sentFontChange = true
-                    self.activeClient?.sendString("f")
-                }
             }
         }
         client.onDisconnect = { [weak self] in
