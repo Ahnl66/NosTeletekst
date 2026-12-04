@@ -15,13 +15,14 @@ struct TVRemoteInputView: UIViewRepresentable {
     let onLeft: () -> Void
     let onRight: () -> Void
     let onSelect: () -> Void
+    let onLongSelect: () -> Void
     let onPlayPause: () -> Void
 
     func makeUIView(context: Context) -> TVRemoteCaptureUIView {
         let view = TVRemoteCaptureUIView(
             onUp: onUp, onDown: onDown,
             onLeft: onLeft, onRight: onRight,
-            onSelect: onSelect, onPlayPause: onPlayPause
+            onSelect: onSelect, onLongSelect: onLongSelect, onPlayPause: onPlayPause
         )
         return view
     }
@@ -37,16 +38,22 @@ final class TVRemoteCaptureUIView: UIView {
     let onLeft: () -> Void
     let onRight: () -> Void
     let onSelect: () -> Void
+    let onLongSelect: () -> Void
     let onPlayPause: () -> Void
+
+    private var selectHoldTask: Task<Void, Never>?
+    private var didHoldSelect = false
 
     init(
         onUp: @escaping () -> Void, onDown: @escaping () -> Void,
         onLeft: @escaping () -> Void, onRight: @escaping () -> Void,
-        onSelect: @escaping () -> Void, onPlayPause: @escaping () -> Void
+        onSelect: @escaping () -> Void, onLongSelect: @escaping () -> Void,
+        onPlayPause: @escaping () -> Void
     ) {
         self.onUp = onUp; self.onDown = onDown
         self.onLeft = onLeft; self.onRight = onRight
         self.onSelect = onSelect; self.onPlayPause = onPlayPause
+        self.onLongSelect = onLongSelect
         super.init(frame: .zero)
         backgroundColor = .clear
         isUserInteractionEnabled = true
@@ -58,7 +65,11 @@ final class TVRemoteCaptureUIView: UIView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
-        becomeFirstResponder()
+        if window != nil {
+            becomeFirstResponder()
+        } else {
+            resetSelectPress()
+        }
     }
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
@@ -69,11 +80,48 @@ final class TVRemoteCaptureUIView: UIView {
             case .downArrow:  onDown();     handled = true
             case .leftArrow:  onLeft();     handled = true
             case .rightArrow: onRight();    handled = true
-            case .select:     onSelect();   handled = true
+            case .select:     startSelectPress(); handled = true
             case .playPause:  onPlayPause(); handled = true
             default: break
             }
         }
         if !handled { super.pressesBegan(presses, with: event) }
+    }
+
+    override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        let otherPresses = presses.filter { $0.type != .select }
+        if otherPresses.count != presses.count {
+            let shouldSelect = selectHoldTask != nil && !didHoldSelect
+            resetSelectPress()
+            if shouldSelect { onSelect() }
+        }
+        if !otherPresses.isEmpty { super.pressesEnded(otherPresses, with: event) }
+    }
+
+    override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+        let otherPresses = presses.filter { $0.type != .select }
+        if otherPresses.count != presses.count { resetSelectPress() }
+        if !otherPresses.isEmpty { super.pressesCancelled(otherPresses, with: event) }
+    }
+
+    private func startSelectPress() {
+        guard selectHoldTask == nil else { return }
+        selectHoldTask = Task { [weak self] in
+            do {
+                try await Task.sleep(for: .seconds(2))
+                try Task.checkCancellation()
+            } catch {
+                return
+            }
+            guard let self else { return }
+            self.didHoldSelect = true
+            self.onLongSelect()
+        }
+    }
+
+    private func resetSelectPress() {
+        selectHoldTask?.cancel()
+        selectHoldTask = nil
+        didHoldSelect = false
     }
 }

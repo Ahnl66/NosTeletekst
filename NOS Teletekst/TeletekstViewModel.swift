@@ -19,6 +19,7 @@ class TeletekstViewModel: ObservableObject {
 
     private var activeClient: TeletekstSSHClient?
     private var reconnectTask: Task<Void, Never>?
+    private var pendingPage: Int?
 
     enum ConnectionState: Equatable {
         case disconnected, connecting, connected
@@ -65,6 +66,10 @@ class TeletekstViewModel: ObservableObject {
         do {
             try await client.connect()
             connectionState = .connected
+            if let page = pendingPage {
+                pendingPage = nil
+                goToPage(page)
+            }
         } catch {
             connectionState = .disconnected
             errorMessage = error.localizedDescription
@@ -107,5 +112,11 @@ class TeletekstViewModel: ObservableObject {
     func navigateLeft()  { sendKey([0x1B, 0x5B, 0x44]) }
     func selectItem()    { sendKey([0x0D]) }
 
-    func goToPage(_ number: Int) { sendString("\(number)\r") }
+    func goToPage(_ number: Int) {
+        guard connectionState == .connected else {
+            pendingPage = number
+            return
+        }
+        sendString("\(number)\r")
+    }
 }

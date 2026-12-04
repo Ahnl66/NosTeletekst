@@ -21,6 +21,7 @@ struct ContentView: View {
                 onLeft:      { viewModel.navigateLeft()  },
                 onRight:     { viewModel.navigateRight() },
                 onSelect:    { viewModel.selectItem()    },
+                onLongSelect: { viewModel.goToPage(100) },
                 onPlayPause: { viewModel.showNumberPad = true }
             )
             .ignoresSafeArea()
@@ -39,6 +40,11 @@ struct ContentView: View {
         }
         .onAppear { viewModel.start() }
         .onDisappear { viewModel.stop() }
+        .onOpenURL { url in
+            guard url.scheme == "nos-teletekst", url.host == "page", url.path == "/101" else { return }
+            viewModel.showNumberPad = false
+            viewModel.goToPage(101)
+        }
         .animation(.easeInOut(duration: 0.25), value: viewModel.showNumberPad)
         .animation(.easeInOut(duration: 0.4), value: viewModel.connectionState)
     }

@@ -74,7 +74,7 @@ struct TeletekstGridView: View {
         (coordinate * displayScale).rounded() / displayScale
     }
 
-    private static func mosaicMask(for character: Character) -> Int? {
+    static func mosaicMask(for character: Character) -> Int? {
         guard let scalar = character.unicodeScalars.first?.value else { return nil }
         switch scalar {
         case 0x2588: return 0b111111 // Full block
