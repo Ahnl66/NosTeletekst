@@ -1,20 +1,47 @@
 import Foundation
 import SwiftUI
+import libxml2
 
 struct NOSPage: Decodable {
     let content: String
 
+    struct Link {
+        let page: Int
+        let row: Int
+        let column: Int
+    }
+
+    struct Rendered {
+        let grid: [[TeletekstCell]]
+        let links: [Link]
+    }
+
     @MainActor
     static func grid(from data: Data) throws -> [[TeletekstCell]]? {
+        try rendered(from: data)?.grid
+    }
+
+    @MainActor
+    static func rendered(from data: Data) throws -> Rendered? {
         let page = try JSONDecoder().decode(Self.self, from: data)
-        // NOS returns a fragment of spans and links with numeric character references.
-        let parser = XMLParser(data: Data("<page>\(page.content)</page>".utf8))
+        // NOS returns HTML fragments, including named HTML entities and bare ampersands.
+        let content = page.content.replacing(#/&(?:([A-Za-z][A-Za-z0-9]*);|#[0-9]+;|#x[0-9A-Fa-f]+;)?/#) { match in
+            guard let name = match.1 else {
+                return match.0 == "&" ? "&amp;" : String(match.0)
+            }
+            if let entity = htmlEntityLookup(Array(name.utf8) + [0]) {
+                return "&#\(entity.pointee.value);"
+            }
+            if name == "apos" { return "&#39;" }
+            return "&amp;\(name);"
+        }
+        let parser = XMLParser(data: Data("<page>\(content)</page>".utf8))
         let reader = PageReader()
         parser.delegate = reader
         guard parser.parse(), reader.grid.contains(where: { row in
             row.contains { $0.character != " " }
         }) else { return nil }
-        return reader.grid
+        return Rendered(grid: reader.grid, links: reader.links)
     }
 }
 
@@ -27,6 +54,8 @@ private final class PageReader: NSObject, XMLParserDelegate {
     ]
 
     private(set) var grid: [[TeletekstCell]]
+    private(set) var links: [NOSPage.Link] = []
+    private var activeLink: NOSPage.Link?
     private var styles = [TeletekstCell()]
     private var row = 0
     private var column = 0
@@ -39,6 +68,11 @@ private final class PageReader: NSObject, XMLParserDelegate {
 
     func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?,
                 qualifiedName qName: String?, attributes attributeDict: [String: String]) {
+        if elementName == "a",
+           let match = attributeDict["href"]?.wholeMatch(of: #/#([1-8][0-9]{2})(?:[/-][0-9]+)?/#),
+           let page = Int(match.1) {
+            activeLink = NOSPage.Link(page: page, row: row, column: column)
+        }
         var style = styles.last!
         for name in (attributeDict["class"] ?? "").split(whereSeparator: \.isWhitespace) {
             if name.hasPrefix("bg-"), let color = Self.colors[String(name.dropFirst(3))] {
@@ -52,6 +86,15 @@ private final class PageReader: NSObject, XMLParserDelegate {
 
     func parser(_ parser: XMLParser, didEndElement elementName: String, namespaceURI: String?,
                 qualifiedName qName: String?) {
+        if elementName == "a", let link = activeLink {
+            activeLink = nil
+            let digits = link.column..<(link.column + 3)
+            if row == link.row, column >= digits.upperBound,
+               row < grid.count, digits.upperBound <= grid[row].count,
+               String(grid[row][digits].map(\.character)) == String(link.page) {
+                links.append(link)
+            }
+        }
         styles.removeLast()
     }
 

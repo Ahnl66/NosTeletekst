@@ -23,6 +23,9 @@ class ANSIParser: ObservableObject {
     static let visibleRows = 25 // show rows 0-24; row 25 (Pagina/Help/Sluiten) hidden
 
     @Published var grid: [[TeletekstCell]] = ANSIParser.emptyGrid()
+    private(set) var completedHeader: [TeletekstCell]?
+    private(set) var completedPage = false
+    private var readingPage = false
 
     private var internal_grid: [[TeletekstCell]] = ANSIParser.emptyGrid()
     private var cursorRow = 0
@@ -44,8 +47,20 @@ class ANSIParser: ObservableObject {
     }
 
     func feed(_ data: Data) {
+        completedHeader = nil
+        completedPage = false
         for byte in data {
+            let wasInHeader = cursorRow == 0
             processByte(byte)
+            if wasInHeader && cursorRow != 0 {
+                completedHeader = internal_grid[0]
+                completedPage = false
+                readingPage = true
+            }
+            if readingPage && cursorRow >= Self.visibleRows {
+                completedPage = true
+                readingPage = false
+            }
         }
         // Publish once per batch for performance
         grid = internal_grid

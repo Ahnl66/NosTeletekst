@@ -15,7 +15,7 @@ enum PanelImage {
             context.fill(CGRect(origin: .zero, size: size))
 
             let height = min(size.height - 24, size.width * 3 / 4)
-            let width = height * 4 / 3
+            let width = min(size.width, height * 4 / 3 * 1.5)
             let origin = CGPoint(x: (size.width - width) / 2, y: (size.height - height) / 2)
             let cellWidth = width / CGFloat(ANSIParser.cols)
             let cellHeight = height / CGFloat(ANSIParser.visibleRows)

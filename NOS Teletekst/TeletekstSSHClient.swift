@@ -13,17 +13,19 @@ import NIOCore
 import NIOPosix
 import NIOSSH
 
-final class TeletekstSSHClient: @unchecked Sendable {
+@MainActor
+final class TeletekstSSHClient {
     private let group = MultiThreadedEventLoopGroup(numberOfThreads: 1)
     private var connection: Channel?
     private var sessionChannel: Channel?
 
-    nonisolated(unsafe) var onData: (@Sendable (Data) -> Void)?
-    nonisolated(unsafe) var onDisconnect: (@Sendable () -> Void)?
+    var onData: (@Sendable (Data) -> Void)?
+    var onDisconnect: (@Sendable () -> Void)?
 
     // MARK: - Connect
 
     func connect(host: String = "teletekst.nl", port: Int = 22) async throws {
+        try Task.checkCancellation()
         let authDelegate = TeletekstAuthDelegate()
         let hostKeyDelegate = AcceptAllHostKeysDelegate()
 
@@ -44,6 +46,10 @@ final class TeletekstSSHClient: @unchecked Sendable {
             }
 
         let channel = try await bootstrap.connect(host: host, port: port).get()
+        if Task.isCancelled {
+            channel.close(promise: nil)
+            throw CancellationError()
+        }
         connection = channel
 
         let onDataCapture = onData
@@ -66,6 +72,7 @@ final class TeletekstSSHClient: @unchecked Sendable {
             }
         }.get()
 
+        try Task.checkCancellation()
         sessionChannel = session
     }
 

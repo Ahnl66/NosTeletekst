@@ -2,26 +2,22 @@
 //  TVRemoteInputView.swift
 //  NOS Teletekst
 //
-//  UIViewRepresentable overlay that captures Apple TV Siri Remote presses
-//  and forwards them as key events to the SSH session.
+//  UIViewRepresentable overlay for Siri Remote swipes and button presses.
 //
 
 import SwiftUI
 import UIKit
 
 struct TVRemoteInputView: UIViewRepresentable {
-    let onUp: () -> Void
-    let onDown: () -> Void
-    let onLeft: () -> Void
-    let onRight: () -> Void
+    let onSwipe: (TeletekstDirection) -> Void
+    let onDirectionPress: (TeletekstDirection) -> Void
     let onSelect: () -> Void
     let onLongSelect: () -> Void
     let onPlayPause: () -> Void
 
     func makeUIView(context: Context) -> TVRemoteCaptureUIView {
         let view = TVRemoteCaptureUIView(
-            onUp: onUp, onDown: onDown,
-            onLeft: onLeft, onRight: onRight,
+            onSwipe: onSwipe, onDirectionPress: onDirectionPress,
             onSelect: onSelect, onLongSelect: onLongSelect, onPlayPause: onPlayPause
         )
         return view
@@ -33,10 +29,8 @@ struct TVRemoteInputView: UIViewRepresentable {
 }
 
 final class TVRemoteCaptureUIView: UIView {
-    let onUp: () -> Void
-    let onDown: () -> Void
-    let onLeft: () -> Void
-    let onRight: () -> Void
+    let onSwipe: (TeletekstDirection) -> Void
+    let onDirectionPress: (TeletekstDirection) -> Void
     let onSelect: () -> Void
     let onLongSelect: () -> Void
     let onPlayPause: () -> Void
@@ -45,23 +39,40 @@ final class TVRemoteCaptureUIView: UIView {
     private var didHoldSelect = false
 
     init(
-        onUp: @escaping () -> Void, onDown: @escaping () -> Void,
-        onLeft: @escaping () -> Void, onRight: @escaping () -> Void,
+        onSwipe: @escaping (TeletekstDirection) -> Void,
+        onDirectionPress: @escaping (TeletekstDirection) -> Void,
         onSelect: @escaping () -> Void, onLongSelect: @escaping () -> Void,
         onPlayPause: @escaping () -> Void
     ) {
-        self.onUp = onUp; self.onDown = onDown
-        self.onLeft = onLeft; self.onRight = onRight
+        self.onSwipe = onSwipe
+        self.onDirectionPress = onDirectionPress
         self.onSelect = onSelect; self.onPlayPause = onPlayPause
         self.onLongSelect = onLongSelect
         super.init(frame: .zero)
         backgroundColor = .clear
         isUserInteractionEnabled = true
+        for direction: UISwipeGestureRecognizer.Direction in [.up, .down, .left, .right] {
+            let recognizer = UISwipeGestureRecognizer(target: self, action: #selector(didSwipe(_:)))
+            recognizer.direction = direction
+            recognizer.allowedPressTypes = []
+            addGestureRecognizer(recognizer)
+        }
     }
 
     required init?(coder: NSCoder) { fatalError() }
 
     override var canBecomeFirstResponder: Bool { true }
+    override var canBecomeFocused: Bool { true }
+
+    @objc private func didSwipe(_ recognizer: UISwipeGestureRecognizer) {
+        switch recognizer.direction {
+        case .up: onSwipe(.up)
+        case .down: onSwipe(.down)
+        case .left: onSwipe(.left)
+        case .right: onSwipe(.right)
+        default: break
+        }
+    }
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
@@ -76,10 +87,10 @@ final class TVRemoteCaptureUIView: UIView {
         var handled = false
         for press in presses {
             switch press.type {
-            case .upArrow:    onUp();       handled = true
-            case .downArrow:  onDown();     handled = true
-            case .leftArrow:  onLeft();     handled = true
-            case .rightArrow: onRight();    handled = true
+            case .upArrow:    onDirectionPress(.up);    handled = true
+            case .downArrow:  onDirectionPress(.down);  handled = true
+            case .leftArrow:  onDirectionPress(.left);  handled = true
+            case .rightArrow: onDirectionPress(.right); handled = true
             case .select:     startSelectPress(); handled = true
             case .playPause:  onPlayPause(); handled = true
             default: break
@@ -108,7 +119,7 @@ final class TVRemoteCaptureUIView: UIView {
         guard selectHoldTask == nil else { return }
         selectHoldTask = Task { [weak self] in
             do {
-                try await Task.sleep(for: .seconds(2))
+                try await Task.sleep(for: .milliseconds(500))
                 try Task.checkCancellation()
             } catch {
                 return

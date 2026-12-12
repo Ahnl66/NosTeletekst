@@ -8,6 +8,7 @@ import UIKit
 
 struct TeletekstGridView: View {
     let grid: [[TeletekstCell]]
+    var highlightedCells: (row: Int, columns: Range<Int>)? = nil
 
     @Environment(\.displayScale) private var displayScale
 
@@ -40,7 +41,11 @@ struct TeletekstGridView: View {
 
             for row in 0..<min(rows, grid.count) {
                 for column in 0..<min(columns, grid[row].count) {
-                    let cell = grid[row][column]
+                    var cell = grid[row][column]
+                    if let highlightedCells, highlightedCells.row == row,
+                       highlightedCells.columns.contains(column) {
+                        (cell.fg, cell.bg) = (cell.bg, cell.fg)
+                    }
                     let rect = CGRect(
                         x: columnEdges[column], y: rowEdges[row],
                         width: columnEdges[column + 1] - columnEdges[column],

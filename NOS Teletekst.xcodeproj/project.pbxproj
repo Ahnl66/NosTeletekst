@@ -13,6 +13,7 @@
         AB1000000000000000000009 /* Top Shelf.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AB1000000000000000000001 /* Top Shelf.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
         AB1000000000000000000011 /* ANSIParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB100000000000000000000F /* ANSIParser.swift */; };
         AB1000000000000000000012 /* TeletekstGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1000000000000000000010 /* TeletekstGridView.swift */; };
+        AB1000000000000000000014 /* NOSPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB1000000000000000000013 /* NOSPage.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -44,6 +45,7 @@
         AB1000000000000000000001 /* Top Shelf.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Top Shelf.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
         AB100000000000000000000F /* ANSIParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ANSIParser.swift; path = "NOS Teletekst/ANSIParser.swift"; sourceTree = SOURCE_ROOT; };
         AB1000000000000000000010 /* TeletekstGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TeletekstGridView.swift; path = "NOS Teletekst/TeletekstGridView.swift"; sourceTree = SOURCE_ROOT; };
+        AB1000000000000000000013 /* NOSPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = NOSPage.swift; path = "NOS Teletekst/NOSPage.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -98,6 +100,7 @@
             children = (
                 AB100000000000000000000F /* ANSIParser.swift */,
                 AB1000000000000000000010 /* TeletekstGridView.swift */,
+                AB1000000000000000000013 /* NOSPage.swift */,
             );
             name = "Shared Sources";
             sourceTree = "<group>";
@@ -233,6 +236,7 @@
             files = (
                 AB1000000000000000000011 /* ANSIParser.swift in Sources */,
                 AB1000000000000000000012 /* TeletekstGridView.swift in Sources */,
+                AB1000000000000000000014 /* NOSPage.swift in Sources */,
             );
             runOnlyForDeploymentPostprocessing = 0;
         };
